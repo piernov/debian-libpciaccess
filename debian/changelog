@@ -1,3 +1,10 @@
+libpciaccess (0.17-3.1) unstable; urgency=medium
+
+  * Apply patch to make pci_system_{init,cleanup} use reference counting and
+    avoid segmentation fault with i915
+
+ --  <piernov@piernov.org>  Sat, 03 Jan 2026 02:35:45 +0100
+
 libpciaccess (0.17-3) unstable; urgency=medium
 
   [ Debian Janitor ]

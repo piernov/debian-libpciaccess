@@ -1,0 +1,67 @@
+From 2aed459b0b8bd5f81bd793fff70396728eed75af Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?R=C3=A9mi=20H=C3=A9rilier?= <rherilier@yahoo.fr>
+Date: Mon, 15 Sep 2025 20:22:09 +0200
+Subject: [PATCH] Make pci_system_{init,cleanup} use reference counting
+
+to prevent pci_sys from being NULL when those functions are called
+multiple times.
+---
+ src/common_init.c | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/src/common_init.c b/src/common_init.c
+index 1004038..9cd7fb4 100644
+--- a/src/common_init.c
++++ b/src/common_init.c
+@@ -39,6 +39,7 @@
+ #include "pciaccess_private.h"
+ 
+ _pci_hidden struct pci_system * pci_sys;
++static int pci_sys_refcnt = 0;
+ 
+ /**
+  * Initialize the PCI subsystem for access.
+@@ -55,6 +56,11 @@ pci_system_init( void )
+ {
+     int err = ENOSYS;
+ 
++    if ( pci_sys_refcnt > 0 ) {
++          pci_sys_refcnt++;
++          return 0;
++    }
++
+ #ifdef __linux__
+     err = pci_system_linux_sysfs_create();
+ #elif defined(__FreeBSD__) || defined(__FreeBSD_kernel__) || defined(__DragonFly__)
+@@ -73,6 +79,10 @@ pci_system_init( void )
+ # error "Unsupported OS"
+ #endif
+ 
++    if ( pci_sys != NULL ) {
++	pci_sys_refcnt = 1;
++    }
++
+     return err;
+ }
+ 
+@@ -100,6 +110,11 @@ pci_system_cleanup( void )
+ 	return;
+     }
+ 
++    if ( pci_sys_refcnt > 1 ) {
++	pci_sys_refcnt--;
++	return;
++    }
++
+     pci_io_cleanup();
+ 
+     if ( pci_sys->devices ) {
+@@ -130,4 +145,5 @@ pci_system_cleanup( void )
+ 
+     free( pci_sys );
+     pci_sys = NULL;
++    pci_sys_refcnt = 0;
+ }
+-- 
+GitLab
+
